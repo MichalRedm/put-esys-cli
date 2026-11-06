@@ -64,6 +64,12 @@ This skill provides instructions and examples for using the `put-esys` CLI tool 
 - `put-esys mail download <MAIL_ID> <FILENAME> [--output OUTPUT_PATH] [--folder FOLDER]`: Download an attachment from a specific email.
 - `put-esys mail send [--body TEXT] [--body-file FILE_PATH] [--attach FILE_PATH]`: Send an email.
 
+### USOS APD (Archiwum Prac Dyplomowych)
+- `put-esys apd status [--json] [-o/--output PATH]`: Check APD connection and authentication status.
+- `put-esys apd login`: Log in to APD using central PUT eLogin credentials.
+- `put-esys apd topics [--type TYPE] [--field FIELD] [--status STATUS] [--dept DEPT] [--all] [--page N] [--json] [-o/--output PATH]`: Browse and filter thesis topics from APD topic catalog.
+- `put-esys apd topic <TOPIC_ID_OR_URL> [--json] [-o/--output PATH]`: View detailed information and description of a specific thesis topic.
+
 ### General
 - `put-esys save <URL> [--output FILENAME]`: Save a web page as an HTML file.
 - `put-esys download <URL> [--output FILENAME]`: Download a binary resource (PDF, ZIP, etc.) and automatically detect the filename.

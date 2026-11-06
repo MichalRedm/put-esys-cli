@@ -1,4 +1,4 @@
-from .apd import APDThesis
+from .apd import APDTopicBrowseResult, APDTopicDetails, APDTopicSummary
 from .assignment import AssignmentInfo, AssignmentRow, SubmittedFile
 from .course import (
     Activity,
@@ -25,7 +25,9 @@ from .quiz import (
 )
 
 __all__ = [
-    "APDThesis",
+    "APDTopicSummary",
+    "APDTopicDetails",
+    "APDTopicBrowseResult",
     "Course",
     "CourseCategory",
     "DiscoveredCourse",
