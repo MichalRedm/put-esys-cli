@@ -69,6 +69,7 @@ This skill provides instructions and examples for using the `put-esys` CLI tool 
 - `put-esys apd login`: Log in to APD using central PUT eLogin credentials.
 - `put-esys apd topics [--type TYPE] [--field FIELD] [--status STATUS] [--dept DEPT] [--all] [--page N] [--json] [-o/--output PATH]`: Browse and filter thesis topics from APD topic catalog.
 - `put-esys apd topic <TOPIC_ID_OR_URL> [--json] [-o/--output PATH]`: View detailed information and description of a specific thesis topic.
+- `put-esys apd export [--type TYPE] [--field FIELD] [--status STATUS] [--dept DEPT] [--format json|md] [-o/--output PATH]`: Export complete details (descriptions, supervisor, requirements) of all matching topics into a structured JSON or Markdown file.
 
 ### General
 - `put-esys save <URL> [--output FILENAME]`: Save a web page as an HTML file.

@@ -4,10 +4,12 @@ from typing import Optional
 import typer
 from rich.console import Console
 from rich.panel import Panel
+from rich.progress import BarColumn, MofNCompleteColumn, Progress, SpinnerColumn, TextColumn
 from rich.table import Table
 
 from put_esys.cli.helpers import catch_errors
 from put_esys.services.apd import APDClient, authenticate_apd
+from put_esys.services.apd.export import format_topics_markdown
 from put_esys.services.config import load_credentials
 
 apd_app = typer.Typer(help="USOS APD (Archiwum Prac Dyplomowych) operations")
@@ -116,6 +118,11 @@ def topics(
         "-a",
         help="Fetch all matching topics across all pages",
     ),
+    detailed: bool = typer.Option(
+        False,
+        "--detailed",
+        help="Fetch full details (descriptions, supervisor, notes) for each topic",
+    ),
     json_output: bool = typer.Option(False, "--json", help="Output raw JSON"),
     output: Optional[str] = typer.Option(None, "-o", "--output", help="Write output to file"),
 ):
@@ -125,7 +132,6 @@ def topics(
         console.print("[red]Not authenticated with USOS APD. Run 'put-esys apd login' first.[/red]")
         raise typer.Exit(code=1)
 
-    # Set search filters if any provided
     if type or field or status or dept:
         client.set_filters(
             thesis_type=type,
@@ -133,6 +139,66 @@ def topics(
             status=status,
             department=dept,
         )
+
+    if detailed:
+        # Detailed mode: fetch full details for all matching topics
+        if not json_output:
+            console.print("[blue]Fetching matching topics and detailed descriptions...[/blue]")
+
+        detailed_topics = []
+        if not json_output:
+            with Progress(
+                SpinnerColumn(),
+                TextColumn("[progress.description]{task.description}"),
+                BarColumn(),
+                MofNCompleteColumn(),
+                console=console,
+            ) as progress:
+                task = progress.add_task("Retrieving topic details...", total=None)
+
+                def on_progress(cur, total, summary):
+                    progress.update(
+                        task,
+                        total=total,
+                        completed=cur - 1,
+                        description=f"Fetching #{summary.id} ({summary.title[:30]}...)",
+                    )
+
+                detailed_topics = client.get_all_topics_detailed(progress_callback=on_progress)
+                progress.update(task, completed=len(detailed_topics))
+        else:
+            detailed_topics = client.get_all_topics_detailed()
+
+        if json_output:
+            data = [t.model_dump() for t in detailed_topics]
+            content = json.dumps(data, indent=2, ensure_ascii=False)
+            if output:
+                with open(output, "w", encoding="utf-8") as f:
+                    f.write(content)
+            else:
+                typer.echo(content)
+            return
+
+        table = Table(title=f"Detailed APD Topics (Total: {len(detailed_topics)})")
+        table.add_column("ID", style="cyan", no_wrap=True)
+        table.add_column("Title", style="bold")
+        table.add_column("Supervisor", style="green")
+        table.add_column("Description Preview", style="white")
+
+        for t in detailed_topics:
+            desc_preview = (
+                (t.description or "-")[:60] + "..."
+                if t.description and len(t.description) > 60
+                else (t.description or "-")
+            )
+            table.add_row(
+                t.id,
+                t.title,
+                t.supervisor or "-",
+                desc_preview,
+            )
+        console.print(table)
+        return
 
     if all_pages:
         topic_list = client.get_all_topics()
@@ -201,6 +267,101 @@ def topics(
         console.print(table)
 
 
+@apd_app.command("export")
+@catch_errors
+def export_topics(
+    type: Optional[str] = typer.Option(
+        None,
+        "--type",
+        "-t",
+        help="Thesis type: bsc, ing, msc, phd, pst",
+    ),
+    field: Optional[str] = typer.Option(
+        None,
+        "--field",
+        "-f",
+        help="Study field substring or code (e.g. 'Sztuczna inteligencja')",
+    ),
+    status: Optional[str] = typer.Option(
+        None,
+        "--status",
+        "-s",
+        help="Status: AVAILABLE, NOT_FULL, NEGOTIATING, TAKEN",
+    ),
+    dept: Optional[str] = typer.Option(
+        None,
+        "--dept",
+        "-d",
+        help="Department code or name substring",
+    ),
+    format: str = typer.Option(
+        "json",
+        "--format",
+        help="Export format: json or md (markdown)",
+    ),
+    output: Optional[str] = typer.Option(
+        None,
+        "-o",
+        "--output",
+        help="Output file path (recommended)",
+    ),
+):
+    """Export complete topic details matching filters into a structured JSON or Markdown file."""
+    client = APDClient()
+    if not client.is_authenticated:
+        console.print("[red]Not authenticated with USOS APD. Run 'put-esys apd login' first.[/red]")
+        raise typer.Exit(code=1)
+
+    if type or field or status or dept:
+        client.set_filters(
+            thesis_type=type,
+            study_field=field,
+            status=status,
+            department=dept,
+        )
+
+    is_silent = output is not None
+
+    if not is_silent:
+        console.print("[blue]Finding topics and downloading full details...[/blue]")
+
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        MofNCompleteColumn(),
+        console=console,
+        disable=is_silent,
+    ) as progress:
+        task = progress.add_task("Retrieving full topic details...", total=None)
+
+        def on_progress(cur, total, summary):
+            progress.update(
+                task,
+                total=total,
+                completed=cur - 1,
+                description=f"Fetching #{summary.id} ({summary.title[:25]}...)",
+            )
+
+        detailed_topics = client.get_all_topics_detailed(progress_callback=on_progress)
+        progress.update(task, completed=len(detailed_topics))
+
+    if format.lower() == "md" or format.lower() == "markdown":
+        content = format_topics_markdown(detailed_topics)
+    else:
+        data = [t.model_dump() for t in detailed_topics]
+        content = json.dumps(data, indent=2, ensure_ascii=False)
+
+    if output:
+        with open(output, "w", encoding="utf-8") as f:
+            f.write(content)
+        console.print(
+            f"[green]Successfully exported {len(detailed_topics)} topics to {output}[/green]"
+        )
+    else:
+        typer.echo(content)
+
+
 @apd_app.command("topic")
 @catch_errors
 def show_topic(
@@ -238,9 +399,8 @@ def show_topic(
         f"[bold]Maks. liczba autorów:[/bold] {details.max_authors or '-'}",
     ]
     if details.organizational_info:
-        content_lines.append(
-            f"[bold]Informacje organizacyjne:[/bold] {details.organizational_info}"
-        )
+        info_str = details.organizational_info
+        content_lines.append(f"[bold]Informacje organizacyjne:[/bold] {info_str}")
     if details.description:
         content_lines.append(f"\n[bold]Opis tematu:[/bold]\n{details.description}")
 

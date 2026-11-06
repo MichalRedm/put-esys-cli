@@ -1,5 +1,5 @@
 import re
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 from urllib.parse import urljoin
 
 import requests
@@ -59,7 +59,6 @@ def set_topic_filters(
     dept_code = ""
     dept_query = ""
     if department:
-        # Check if code or search
         matches = query_departments(session, department)
         if matches:
             dept_code = matches[0]["id"]
@@ -157,7 +156,6 @@ def fetch_topics_page(session: requests.Session, page: int = 1) -> APDTopicBrows
 
     # Determine total count
     total_count = 0
-    # Search for "Elementy X..Y z Z"
     elem = soup.find(string=lambda x: x and "Elementy" in x)
     if elem and elem.parent:
         text = elem.parent.get_text(" ", strip=True)
@@ -267,3 +265,24 @@ def fetch_topic_details(session: requests.Session, topic_id_or_url: str) -> APDT
         max_authors=fields.get("Maksymalna liczba autorów pracy"),
         status=fields.get("Status tematu"),
     )
+
+
+def fetch_all_topics_detailed(
+    session: requests.Session,
+    progress_callback: Optional[Callable[[int, int, APDTopicSummary], None]] = None,
+) -> List[APDTopicDetails]:
+    """
+    Fetches all matching topics, then fetches full details for each topic.
+    Calls progress_callback(current_index, total_count, summary) if provided.
+    """
+    summaries = fetch_all_topics(session)
+    detailed_topics: List[APDTopicDetails] = []
+    total = len(summaries)
+
+    for idx, summary in enumerate(summaries, start=1):
+        if progress_callback:
+            progress_callback(idx, total, summary)
+        details = fetch_topic_details(session, summary.id)
+        detailed_topics.append(details)
+
+    return detailed_topics

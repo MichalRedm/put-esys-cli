@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 import requests
 
@@ -7,6 +7,7 @@ from put_esys.services.apd.auth import ensure_authenticated_apd_session
 from put_esys.services.apd.topics import (
     clear_topic_filters,
     fetch_all_topics,
+    fetch_all_topics_detailed,
     fetch_topic_details,
     fetch_topics_page,
     query_departments,
@@ -66,6 +67,12 @@ class APDClient:
 
     def get_all_topics(self) -> List[APDTopicSummary]:
         return fetch_all_topics(self.ensure_auth())
+
+    def get_all_topics_detailed(
+        self,
+        progress_callback: Optional[Callable[[int, int, APDTopicSummary], None]] = None,
+    ) -> List[APDTopicDetails]:
+        return fetch_all_topics_detailed(self.ensure_auth(), progress_callback=progress_callback)
 
     def get_topic(self, topic_id_or_url: str) -> APDTopicDetails:
         return fetch_topic_details(self.ensure_auth(), topic_id_or_url)
