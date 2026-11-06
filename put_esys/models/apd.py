@@ -37,6 +37,7 @@ class APDTopicDetails(BaseModel):
     department: Optional[str] = None
     max_authors: Optional[str] = None
     status: Optional[str] = None
+    updated_date: Optional[str] = None
 
 
 class APDTopicBrowseResult(BaseModel):

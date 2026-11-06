@@ -9,7 +9,9 @@ from put_esys.models.apd import APDTopicBrowseResult, APDTopicDetails, APDTopicS
 from put_esys.services.apd.auth import APD_BASE_URL
 
 
-def query_study_fields(session: requests.Session, query: str) -> List[Dict[str, str]]:
+def query_study_fields(
+    session: requests.Session, query: str
+) -> List[Dict[str, str]]:
     """
     Query autocomplete study fields endpoint.
     Returns list of {'id': code, 'name': name}.
@@ -19,11 +21,15 @@ def query_study_fields(session: requests.Session, query: str) -> List[Dict[str, 
     resp.raise_for_status()
     data = resp.json()
     return [
-        {"id": item["id"], "name": item["name"]} for item in data.get("items", []) if "id" in item
+        {"id": item["id"], "name": item["name"]}
+        for item in data.get("items", [])
+        if "id" in item
     ]
 
 
-def query_departments(session: requests.Session, query: str) -> List[Dict[str, str]]:
+def query_departments(
+    session: requests.Session, query: str
+) -> List[Dict[str, str]]:
     """
     Query autocomplete departments endpoint.
     Returns list of {'id': code, 'name': name}.
@@ -33,7 +39,9 @@ def query_departments(session: requests.Session, query: str) -> List[Dict[str, s
     resp.raise_for_status()
     data = resp.json()
     return [
-        {"id": item["id"], "name": item["name"]} for item in data.get("items", []) if "id" in item
+        {"id": item["id"], "name": item["name"]}
+        for item in data.get("items", [])
+        if "id" in item
     ]
 
 
@@ -144,7 +152,9 @@ def parse_topic_row(tr) -> Optional[APDTopicSummary]:
     )
 
 
-def fetch_topics_page(session: requests.Session, page: int = 1) -> APDTopicBrowseResult:
+def fetch_topics_page(
+    session: requests.Session, page: int = 1
+) -> APDTopicBrowseResult:
     """
     Fetches a specific page of topics from /topics/browse/.
     """
@@ -200,7 +210,11 @@ def fetch_all_topics(session: requests.Session) -> List[APDTopicSummary]:
     return all_topics
 
 
-def fetch_topic_details(session: requests.Session, topic_id_or_url: str) -> APDTopicDetails:
+def fetch_topic_details(
+    session: requests.Session,
+    topic_id_or_url: str,
+    updated_date: Optional[str] = None,
+) -> APDTopicDetails:
     """
     Fetches detailed view for a single topic (e.g. /topics/show/26693/).
     """
@@ -264,6 +278,7 @@ def fetch_topic_details(session: requests.Session, topic_id_or_url: str) -> APDT
         department=fields.get("Jednostka organizacyjna"),
         max_authors=fields.get("Maksymalna liczba autorów pracy"),
         status=fields.get("Status tematu"),
+        updated_date=updated_date,
     )
 
 
@@ -282,7 +297,9 @@ def fetch_all_topics_detailed(
     for idx, summary in enumerate(summaries, start=1):
         if progress_callback:
             progress_callback(idx, total, summary)
-        details = fetch_topic_details(session, summary.id)
+        details = fetch_topic_details(
+            session, summary.id, updated_date=summary.updated_date
+        )
         detailed_topics.append(details)
 
     return detailed_topics
