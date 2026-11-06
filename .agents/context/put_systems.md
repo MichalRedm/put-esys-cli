@@ -87,3 +87,18 @@ PUT provides email accounts for students and faculty.
 - **Folder Traversal**: UTF-7 encoded IMAP folder names (e.g. `INBOX`, `Sent`, `Trash`).
 - **Searching**: Standard IMAP search filters (`FROM`, `SUBJECT`, `TEXT`, `SINCE`).
 - **Attachments**: Parsed from multipart MIME messages and saved directly to disk.
+
+
+---
+
+## 4. USOS APD (Archiwum Prac Dyplomowych - usosapd.put.poznan.pl)
+
+APD is the university thesis archive and processing system.
+
+### SSO Flow
+1. Client accesses https://usosapd.put.poznan.pl/auth/cas/login/.
+2. CAS redirect forwards client to central eLogin SSO (elogin.put.poznan.pl/usos/login?service=...).
+3. eLogin provides a login form with a CSRF token.
+4. Credentials (login, password, csrf_token, send) are POSTed to the form URL.
+5. CAS service tickets are validated and client returns to https://usosapd.put.poznan.pl/my-apd/.
+6. Successful login yields sessionid and APD-CSRFTOKEN cookies.
