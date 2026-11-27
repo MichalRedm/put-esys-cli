@@ -19,3 +19,6 @@ class EmailDetails(BaseModel):
     date: Optional[str] = None
     body: str
     attachments: List[str]
+    message_id: Optional[str] = None
+    in_reply_to: Optional[str] = None
+    references: Optional[str] = None
