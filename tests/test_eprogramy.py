@@ -42,7 +42,11 @@ def _mock_session():
     post_resp.json.return_value = {
         "recordsTotal": 2,
         "data": [
-            {"id": 3709, "program_name": "CheckPoint Endpoint VPN", "program_group_name": "CheckPoint VPN"},
+            {
+                "id": 3709,
+                "program_name": "CheckPoint Endpoint VPN",
+                "program_group_name": "CheckPoint VPN",
+            },
             {"id": 3573, "program_name": "AuthentIC WebPack", "program_group_name": "SmartCard"},
         ],
     }
@@ -107,7 +111,10 @@ def test_download_accepts_license_and_streams_to_dir():
 
 
 def test_cli_list_json(monkeypatch):
-    monkeypatch.setattr("put_esys.cli.eprogramy.EProgramyClient", lambda: EProgramyClient(session=_mock_session()))
+    monkeypatch.setattr(
+        "put_esys.cli.eprogramy.EProgramyClient",
+        lambda: EProgramyClient(session=_mock_session()),
+    )
     result = runner.invoke(app, ["eprogramy", "list", "--json"])
     assert result.exit_code == 0
     assert "CheckPoint Endpoint VPN" in result.stdout
