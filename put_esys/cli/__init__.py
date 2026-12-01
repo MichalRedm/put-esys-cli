@@ -23,6 +23,7 @@ from .eprogramy import eprogramy_app
 from .files import files_app
 from .mail import mail_app
 from .quiz import quiz_app
+from .vpn import vpn_app
 
 # Fix UnicodeEncodeError on Windows by forcing UTF-8 if necessary
 if sys.stdout.encoding != "utf-8":
@@ -43,6 +44,7 @@ app.add_typer(assignment_app, name="assignment")
 app.add_typer(files_app, name="files")
 app.add_typer(apd_app, name="apd")
 app.add_typer(eprogramy_app, name="eprogramy")
+app.add_typer(vpn_app, name="vpn")
 
 
 @app.command()
