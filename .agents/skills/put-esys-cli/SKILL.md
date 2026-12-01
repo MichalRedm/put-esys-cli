@@ -63,6 +63,15 @@ This skill provides instructions and examples for using the `put-esys` CLI tool 
 - `put-esys mail read <MAIL_ID> [--folder FOLDER] [--json] [-o/--output PATH]`: Display the body and list of attachments of a specific email.
 - `put-esys mail download <MAIL_ID> <FILENAME> [--output OUTPUT_PATH] [--folder FOLDER]`: Download an attachment from a specific email.
 - `put-esys mail send [--body TEXT] [--body-file FILE_PATH] [--attach FILE_PATH]`: Send an email.
+- `put-esys mail draft --to EMAIL --subject SUBJ [--body TEXT] [--body-file FILE_PATH] [--attach FILE_PATH] [--folder Drafts]`: Save an email as an IMAP draft.
+- `put-esys mail reply <MAIL_ID> [--folder INBOX] [--body TEXT] [--body-file FILE_PATH] [--attach FILE_PATH] [--quote/--no-quote] [--draft] [--json]`: Reply to an email with `In-Reply-To` and `References` threading headers (optionally saving as draft with `--draft`).
+
+### USOS APD (Archiwum Prac Dyplomowych)
+- `put-esys apd status [--json] [-o/--output PATH]`: Check APD connection and authentication status.
+- `put-esys apd login`: Log in to APD using central PUT eLogin credentials.
+- `put-esys apd topics [--type TYPE] [--field FIELD] [--status STATUS] [--dept DEPT] [--all] [--page N] [--json] [-o/--output PATH]`: Browse and filter thesis topics from APD topic catalog.
+- `put-esys apd topic <TOPIC_ID_OR_URL> [--json] [-o/--output PATH]`: View detailed information and description of a specific thesis topic.
+- `put-esys apd export [--type TYPE] [--field FIELD] [--status STATUS] [--dept DEPT] [--format json|md] [-o/--output PATH]`: Export complete details (descriptions, supervisor, requirements) of all matching topics into a structured JSON or Markdown file.
 
 ### General
 - `put-esys save <URL> [--output FILENAME]`: Save a web page as an HTML file.

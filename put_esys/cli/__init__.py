@@ -13,11 +13,13 @@ from put_esys.services.auth import authenticate
 from put_esys.services.config import load_credentials
 from put_esys.services.ekursy import EKursyClient
 
+from .apd import apd_app
 from .assignment import assignment_app
 
 # Import sub-apps
 from .config import config_app
 from .course import course_app
+from .eprogramy import eprogramy_app
 from .files import files_app
 from .mail import mail_app
 from .quiz import quiz_app
@@ -39,6 +41,8 @@ app.add_typer(quiz_app, name="quiz")
 app.add_typer(mail_app, name="mail")
 app.add_typer(assignment_app, name="assignment")
 app.add_typer(files_app, name="files")
+app.add_typer(apd_app, name="apd")
+app.add_typer(eprogramy_app, name="eprogramy")
 
 
 @app.command()

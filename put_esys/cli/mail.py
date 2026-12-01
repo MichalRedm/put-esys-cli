@@ -1,3 +1,4 @@
+import os
 from typing import List, Optional
 
 import typer
@@ -215,6 +216,28 @@ def mail_download(
         raise typer.Exit(code=1)
 
 
+def _resolve_body(body: Optional[str], body_file: Optional[str]) -> str:
+    if body_file:
+        if body is not None:
+            console.print(
+                "[red]Error: Cannot specify both --body and --body-file.[/red]", err=True
+            )
+            raise typer.Exit(code=1)
+        if not os.path.exists(body_file):
+            console.print(f"[red]Error: Body file not found at '{body_file}'.[/red]", err=True)
+            raise typer.Exit(code=1)
+        try:
+            with open(body_file, "r", encoding="utf-8") as f:
+                return f.read()
+        except Exception as e:
+            console.print(f"[red]Failed to read body file: {e}[/red]", err=True)
+            raise typer.Exit(code=1)
+
+    if body is None:
+        return typer.prompt("Body")
+    return body
+
+
 @mail_app.command("send")
 @catch_errors
 def mail_send(
@@ -229,29 +252,11 @@ def mail_send(
     ),
 ):
     """Send an email."""
-    import os
-
     client = _get_mail_client()
     if not client:
         raise typer.Exit(code=1)
 
-    email_body = body
-    if body_file:
-        if body:
-            console.print("[red]Error: Cannot specify both --body and --body-file.[/red]", err=True)
-            raise typer.Exit(code=1)
-        if not os.path.exists(body_file):
-            console.print(f"[red]Error: Body file not found at '{body_file}'.[/red]", err=True)
-            raise typer.Exit(code=1)
-        try:
-            with open(body_file, "r", encoding="utf-8") as f:
-                email_body = f.read()
-        except Exception as e:
-            console.print(f"[red]Failed to read body file: {e}[/red]", err=True)
-            raise typer.Exit(code=1)
-
-    if email_body is None:
-        email_body = typer.prompt("Body")
+    email_body = _resolve_body(body, body_file)
 
     console.print("Sending email...")
     try:
@@ -260,3 +265,94 @@ def mail_send(
     except Exception as e:
         console.print(f"[red]Failed to send email: {e}[/red]", err=True)
         raise typer.Exit(code=1)
+
+
+@mail_app.command("draft")
+@catch_errors
+def mail_draft(
+    to: str = typer.Option(..., prompt="To", help="Recipient email address"),
+    subject: str = typer.Option(..., prompt="Subject", help="Email subject"),
+    body: Optional[str] = typer.Option(None, "--body", "-b", help="Email body"),
+    body_file: Optional[str] = typer.Option(
+        None, "--body-file", help="Path to file containing email body"
+    ),
+    attach: Optional[List[str]] = typer.Option(
+        None, "--attach", "-a", help="Path to file(s) to attach to the draft"
+    ),
+    folder: str = typer.Option(
+        "Drafts", "--folder", "-f", help="IMAP drafts folder name (default: Drafts)"
+    ),
+):
+    """Save an email as a draft in IMAP."""
+    client = _get_mail_client()
+    if not client:
+        raise typer.Exit(code=1)
+
+    email_body = _resolve_body(body, body_file)
+
+    console.print(f"Saving draft to {folder}...")
+    try:
+        client.save_draft(
+            to,
+            subject,
+            email_body,
+            attachment_paths=attach,
+            drafts_folder=folder,
+        )
+        console.print(f"[green]Draft saved to {folder}.[/green]")
+    except Exception as e:
+        console.print(f"[red]Failed to save draft: {e}[/red]", err=True)
+        raise typer.Exit(code=1)
+
+
+@mail_app.command("reply")
+@catch_errors
+def mail_reply(
+    mail_id: str = typer.Argument(..., help="ID of the email to reply to"),
+    folder: str = typer.Option(
+        "INBOX", "--folder", "-f", help="Mailbox folder containing the original email"
+    ),
+    body: Optional[str] = typer.Option(None, "--body", "-b", help="Reply body"),
+    body_file: Optional[str] = typer.Option(
+        None, "--body-file", help="Path to file containing reply body"
+    ),
+    attach: Optional[List[str]] = typer.Option(
+        None, "--attach", "-a", help="Path to file(s) to attach to the reply"
+    ),
+    quote: bool = typer.Option(
+        True, "--quote/--no-quote", help="Quote the original message in the reply"
+    ),
+    draft: bool = typer.Option(
+        False, "--draft", help="Save reply as an IMAP draft instead of sending"
+    ),
+    json_format: bool = typer.Option(False, "--json", help="Output raw JSON result"),
+):
+    """Reply to an email with proper threading headers (In-Reply-To / References)."""
+    client = _get_mail_client()
+    if not client:
+        raise typer.Exit(code=1)
+
+    email_body = _resolve_body(body, body_file)
+
+    if not json_format:
+        action = "Saving reply draft" if draft else "Sending threaded reply"
+        console.print(f"{action} for email {mail_id} in {folder}...", err=True)
+
+    try:
+        result = client.reply_email(
+            mail_id,
+            email_body,
+            folder=folder,
+            attachment_paths=attach,
+            quote_original=quote,
+            save_as_draft=draft,
+        )
+    except Exception as e:
+        console.print(f"[red]Failed to reply: {e}[/red]", err=True)
+        raise typer.Exit(code=1)
+
+    def _display_reply(res: dict) -> None:
+        status_label = "Reply draft saved" if res["draft"] else "Reply sent"
+        console.print(f"[green]{status_label} to {res['to']} ({res['subject']}).[/green]")
+
+    handle_output(result, None, json_format, _display_reply)

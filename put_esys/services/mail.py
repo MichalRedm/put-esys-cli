@@ -175,6 +175,10 @@ class MailClient:
                         except Exception:
                             body = "[Could not decode body]"
 
+                    message_id = msg.get("Message-ID")
+                    in_reply_to = msg.get("In-Reply-To")
+                    references = msg.get("References")
+
                     return EmailDetails(
                         id=str(mail_id),
                         subject=subject,
@@ -183,6 +187,9 @@ class MailClient:
                         date=msg.get("Date"),
                         body=body,
                         attachments=attachments,
+                        message_id=message_id.strip() if message_id else None,
+                        in_reply_to=in_reply_to.strip() if in_reply_to else None,
+                        references=references.strip() if references else None,
                     )
             return None
         finally:
@@ -235,9 +242,15 @@ class MailClient:
         finally:
             mail.logout()
 
-    def send_email(
-        self, to_address, subject, body, attachment_paths: Optional[List[str]] = None
-    ) -> None:
+    def _build_message(
+        self,
+        to_address: str,
+        subject: str,
+        body: str,
+        attachment_paths: Optional[List[str]] = None,
+        in_reply_to: Optional[str] = None,
+        references: Optional[str] = None,
+    ):
         if attachment_paths:
             msg = MIMEMultipart()
             msg.attach(MIMEText(body, "plain", "utf-8"))
@@ -262,6 +275,30 @@ class MailClient:
         msg["To"] = to_address
         msg["Subject"] = subject
         msg["Date"] = email.utils.formatdate(localtime=True)
+        msg["Message-ID"] = email.utils.make_msgid(domain="student.put.poznan.pl")
+        if in_reply_to:
+            msg["In-Reply-To"] = in_reply_to
+        if references:
+            msg["References"] = references
+        return msg
+
+    def send_email(
+        self,
+        to_address: str,
+        subject: str,
+        body: str,
+        attachment_paths: Optional[List[str]] = None,
+        in_reply_to: Optional[str] = None,
+        references: Optional[str] = None,
+    ) -> None:
+        msg = self._build_message(
+            to_address,
+            subject,
+            body,
+            attachment_paths=attachment_paths,
+            in_reply_to=in_reply_to,
+            references=references,
+        )
 
         with smtplib.SMTP_SSL(self.smtp_server, self.smtp_port) as server:
             server.login(self.username, self.password)
@@ -276,3 +313,95 @@ class MailClient:
                 mail.logout()
         except Exception:
             pass
+
+    def save_draft(
+        self,
+        to_address: str,
+        subject: str,
+        body: str,
+        attachment_paths: Optional[List[str]] = None,
+        in_reply_to: Optional[str] = None,
+        references: Optional[str] = None,
+        drafts_folder: str = "Drafts",
+    ) -> None:
+        msg = self._build_message(
+            to_address,
+            subject,
+            body,
+            attachment_paths=attachment_paths,
+            in_reply_to=in_reply_to,
+            references=references,
+        )
+        mail = self._connect_imap()
+        try:
+            internal_date = imaplib.Time2Internaldate(time.time())
+            status, _ = mail.append(drafts_folder, r"(\Draft)", internal_date, msg.as_bytes())
+            if status != "OK":
+                raise RuntimeError(f"IMAP append to '{drafts_folder}' failed: {status}")
+        finally:
+            mail.logout()
+
+    def reply_email(
+        self,
+        mail_id: str,
+        body: str,
+        folder: str = "INBOX",
+        attachment_paths: Optional[List[str]] = None,
+        quote_original: bool = True,
+        save_as_draft: bool = False,
+        drafts_folder: str = "Drafts",
+    ) -> dict:
+        orig = self.get_email_details(mail_id, folder=folder)
+        if not orig:
+            raise ValueError(f"Email with ID {mail_id} not found in {folder}.")
+
+        recipient = email.utils.parseaddr(orig.from_)[1] or orig.from_
+        subject = (
+            orig.subject
+            if orig.subject.lower().startswith("re:")
+            else f"Re: {orig.subject}"
+        )
+
+        ref_tokens: List[str] = []
+        for raw_refs in (orig.references, orig.message_id):
+            if not raw_refs:
+                continue
+            for token in raw_refs.split():
+                if token not in ref_tokens:
+                    ref_tokens.append(token)
+        references_header = " ".join(ref_tokens) if ref_tokens else None
+        in_reply_to = orig.message_id
+
+        full_body = body
+        if quote_original:
+            quoted_lines = "\n".join(f"> {line}" for line in orig.body.splitlines())
+            date_label = orig.date or "unknown date"
+            full_body = f"{body}\n\nOn {date_label}, {orig.from_} wrote:\n{quoted_lines}"
+
+        if save_as_draft:
+            self.save_draft(
+                recipient,
+                subject,
+                full_body,
+                attachment_paths=attachment_paths,
+                in_reply_to=in_reply_to,
+                references=references_header,
+                drafts_folder=drafts_folder,
+            )
+        else:
+            self.send_email(
+                recipient,
+                subject,
+                full_body,
+                attachment_paths=attachment_paths,
+                in_reply_to=in_reply_to,
+                references=references_header,
+            )
+
+        return {
+            "to": recipient,
+            "subject": subject,
+            "in_reply_to": in_reply_to,
+            "references": references_header,
+            "draft": save_as_draft,
+        }
