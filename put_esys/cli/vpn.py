@@ -49,7 +49,9 @@ def vpn_status(
 def vpn_connect(
     site: str = typer.Option(DEFAULT_SITE, "--site", "-s", help="Check Point site/gateway name"),
     username: Optional[str] = typer.Option(None, "--username", "-u", help="PUT eKonto email"),
-    password: Optional[str] = typer.Option(None, "--password", "-p", help="PUT eKonto password", hide_input=True),
+    password: Optional[str] = typer.Option(
+        None, "--password", "-p", help="PUT eKonto password", hide_input=True
+    ),
     json_format: bool = typer.Option(False, "--json", help="Output raw JSON data"),
     output: Optional[str] = typer.Option(None, "--output", "-o", help="Output file path"),
 ):

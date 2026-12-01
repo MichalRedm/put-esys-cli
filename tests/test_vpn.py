@@ -21,7 +21,11 @@ def test_status_when_trac_missing():
 def test_status_connected():
     mock_proc = SimpleNamespace(
         returncode=0,
-        stdout="Connection Status: Connected\nSite: hellfire.put.poznan.pl\nOffice Mode IP: 150.254.10.25\n",
+        stdout=(
+            "Connection Status: Connected\n"
+            "Site: hellfire.put.poznan.pl\n"
+            "Office Mode IP: 150.254.10.25\n"
+        ),
         stderr="",
     )
     with (
@@ -97,7 +101,10 @@ def test_check_public_ip_put_vs_external():
 def test_cli_connect_uses_stored_credentials():
     mock_proc = SimpleNamespace(returncode=0, stdout="Connected", stderr="")
     with (
-        patch("put_esys.cli.vpn.load_credentials", return_value={"username": "u@student.put.poznan.pl", "password": "pw"}),
+        patch(
+            "put_esys.cli.vpn.load_credentials",
+            return_value={"username": "u@student.put.poznan.pl", "password": "pw"},
+        ),
         patch("put_esys.services.vpn.find_trac_executable", return_value="C:\\trac.exe"),
         patch("put_esys.services.vpn.subprocess.run", return_value=mock_proc),
     ):

@@ -43,7 +43,11 @@ def _parse_trac_info(raw_output: str) -> Dict[str, Any]:
     )
 
     site_match = re.search(r"(?:site|gateway)\s*:\s*(.+)", raw_output, re.IGNORECASE)
-    ip_match = re.search(r"(?:office mode ip|ip address|assigned ip)\s*:\s*([0-9.]+)", raw_output, re.IGNORECASE)
+    ip_match = re.search(
+        r"(?:office mode ip|ip address|assigned ip)\s*:\s*([0-9.]+)",
+        raw_output,
+        re.IGNORECASE,
+    )
 
     return {
         "installed": True,
