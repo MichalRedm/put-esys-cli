@@ -12,13 +12,14 @@ from put_esys.services.mail import MailClient
 
 mail_app = typer.Typer(help="Manage your PUT email")
 console = Console()
+err_console = Console(stderr=True)
 
 
 def _get_mail_client() -> Optional[MailClient]:
     creds = load_credentials()
     if not creds:
         msg = "[yellow]No credentials configured. Run 'put-esys config set' first.[/yellow]"
-        console.print(msg, err=True)
+        err_console.print(msg)
         return None
     return MailClient(creds["username"], creds["password"])
 
@@ -35,18 +36,18 @@ def mail_folders(
         raise typer.Exit(code=1)
 
     if not json_format and not output:
-        console.print("Fetching mail folders...", err=True)
+        err_console.print("Fetching mail folders...")
 
     try:
         folders = client.list_folders()
     except Exception as e:
-        console.print(f"[red]Failed to list folders: {e}[/red]", err=True)
+        err_console.print(f"[red]Failed to list folders: {e}[/red]")
         raise typer.Exit(code=1)
 
     if not folders:
         handle_output([], output, json_format, None)
         if not json_format and not output:
-            console.print("[yellow]No folders found.[/yellow]")
+            err_console.print("[yellow]No folders found.[/yellow]")
         return
 
     def display_folders(folders_list):
@@ -78,19 +79,19 @@ def mail_list(
         raise typer.Exit(code=1)
 
     if not json_format and not output:
-        console.print(f"Fetching emails from {folder}...", err=True)
+        console.print(f"Fetching emails from {folder}...")
 
     try:
         emails = client.list_emails(folder=folder, limit=limit, search_query=search)
     except Exception as e:
-        console.print(f"[red]Failed to list emails: {e}[/red]", err=True)
+        err_console.print(f"[red]Failed to list emails: {e}[/red]")
         raise typer.Exit(code=1)
 
     if not emails:
         handle_output([], output, json_format, None)
         if not json_format and not output:
             if search:
-                console.print(
+                err_console.print(
                     f"[yellow]No emails found matching '{search}' in {folder}.[/yellow]"
                 )
             else:
@@ -116,16 +117,16 @@ def mail_read(
         raise typer.Exit(code=1)
 
     if not json_format and not output:
-        console.print(f"Fetching email {mail_id} from {folder}...", err=True)
+        console.print(f"Fetching email {mail_id} from {folder}...")
 
     try:
         email_data = client.get_email_details(mail_id, folder=folder)
     except Exception as e:
-        console.print(f"[red]Failed to fetch email: {e}[/red]", err=True)
+        err_console.print(f"[red]Failed to fetch email: {e}[/red]")
         raise typer.Exit(code=1)
 
     if not email_data:
-        console.print(f"[red]Email with ID {mail_id} not found in {folder}.[/red]", err=True)
+        err_console.print(f"[red]Email with ID {mail_id} not found in {folder}.[/red]")
         raise typer.Exit(code=1)
 
     handle_output(email_data, output, json_format, display_email_details, folder=folder)
@@ -161,76 +162,71 @@ def mail_download(
     try:
         email_data = client.get_email_details(mail_id, folder=folder)
     except Exception as e:
-        console.print(f"[red]Error fetching email details: {e}[/red]", err=True)
+        err_console.print(f"[red]Error fetching email details: {e}[/red]")
         raise typer.Exit(code=1)
 
     if not email_data:
-        console.print(f"[red]Email with ID {mail_id} not found in {folder}.[/red]", err=True)
+        err_console.print(f"[red]Email with ID {mail_id} not found in {folder}.[/red]")
         raise typer.Exit(code=1)
 
     matches = [name for name in email_data.attachments if name == filename]
     if not matches:
-        console.print(f"[red]Attachment '{filename}' not found in the email.[/red]", err=True)
+        err_console.print(f"[red]Attachment '{filename}' not found in the email.[/red]")
         raise typer.Exit(code=1)
 
     if len(matches) > 1:
         if index is None:
-            console.print(
+            err_console.print(
                 f"[yellow]Warning: Found {len(matches)} attachments named '{filename}'.\n"
                 "Defaulting to the first one (index 1). "
-                "Use --index / -i to specify another.[/yellow]",
-                err=True,
-            )
+                "Use --index / -i to specify another.[/yellow]")
             index = 1
         elif index < 1 or index > len(matches):
-            console.print(
+            err_console.print(
                 f"[red]Error: Invalid index {index}. "
-                f"Only {len(matches)} attachments found with name '{filename}'.[/red]",
-                err=True,
-            )
+                f"Only {len(matches)} attachments found with name '{filename}'.[/red]")
             raise typer.Exit(code=1)
     else:
         if index is not None and index != 1:
-            console.print(
+            err_console.print(
                 f"[red]Error: Invalid index {index}. "
-                f"Only 1 attachment found with name '{filename}'.[/red]",
-                err=True,
-            )
+                f"Only 1 attachment found with name '{filename}'.[/red]")
             raise typer.Exit(code=1)
 
-    console.print(
+    err_console.print(
         f"Downloading attachment '{filename}' (index {index or 1}) "
         f"from email {mail_id} in {folder}..."
     )
     try:
         success = client.download_attachment(mail_id, filename, output, folder=folder, index=index)
     except Exception as e:
-        console.print(f"[red]Error downloading attachment: {e}[/red]", err=True)
+        console.print(f"[red]Error downloading attachment: {e}[/red]")
         raise typer.Exit(code=1)
 
     if success:
-        console.print(f"[green]Successfully downloaded attachment to [bold]{output}[/bold][/green]")
+        err_console.print(
+            f"[green]Successfully downloaded attachment to [bold]{output}[/bold][/green]"
+        )
     else:
         msg = f"[red]Failed to download attachment '{filename}'.[/red]"
-        console.print(msg, err=True)
+        console.print(msg)
         raise typer.Exit(code=1)
 
 
 def _resolve_body(body: Optional[str], body_file: Optional[str]) -> str:
     if body_file:
         if body is not None:
-            console.print(
-                "[red]Error: Cannot specify both --body and --body-file.[/red]", err=True
-            )
+            err_console.print(
+                "[red]Error: Cannot specify both --body and --body-file.[/red]")
             raise typer.Exit(code=1)
         if not os.path.exists(body_file):
-            console.print(f"[red]Error: Body file not found at '{body_file}'.[/red]", err=True)
+            err_console.print(f"[red]Error: Body file not found at '{body_file}'.[/red]")
             raise typer.Exit(code=1)
         try:
             with open(body_file, "r", encoding="utf-8") as f:
                 return f.read()
         except Exception as e:
-            console.print(f"[red]Failed to read body file: {e}[/red]", err=True)
+            err_console.print(f"[red]Failed to read body file: {e}[/red]")
             raise typer.Exit(code=1)
 
     if body is None:
@@ -258,12 +254,12 @@ def mail_send(
 
     email_body = _resolve_body(body, body_file)
 
-    console.print("Sending email...")
+    err_console.print("Sending email...")
     try:
         client.send_email(to, subject, email_body, attachment_paths=attach)
         console.print("[green]Email sent successfully.[/green]")
     except Exception as e:
-        console.print(f"[red]Failed to send email: {e}[/red]", err=True)
+        console.print(f"[red]Failed to send email: {e}[/red]")
         raise typer.Exit(code=1)
 
 
@@ -290,7 +286,7 @@ def mail_draft(
 
     email_body = _resolve_body(body, body_file)
 
-    console.print(f"Saving draft to {folder}...")
+    err_console.print(f"Saving draft to {folder}...")
     try:
         client.save_draft(
             to,
@@ -301,7 +297,7 @@ def mail_draft(
         )
         console.print(f"[green]Draft saved to {folder}.[/green]")
     except Exception as e:
-        console.print(f"[red]Failed to save draft: {e}[/red]", err=True)
+        console.print(f"[red]Failed to save draft: {e}[/red]")
         raise typer.Exit(code=1)
 
 
@@ -336,7 +332,7 @@ def mail_reply(
 
     if not json_format:
         action = "Saving reply draft" if draft else "Sending threaded reply"
-        console.print(f"{action} for email {mail_id} in {folder}...", err=True)
+        err_console.print(f"{action} for email {mail_id} in {folder}...")
 
     try:
         result = client.reply_email(
@@ -348,7 +344,7 @@ def mail_reply(
             save_as_draft=draft,
         )
     except Exception as e:
-        console.print(f"[red]Failed to reply: {e}[/red]", err=True)
+        err_console.print(f"[red]Failed to reply: {e}[/red]")
         raise typer.Exit(code=1)
 
     def _display_reply(res: dict) -> None:
