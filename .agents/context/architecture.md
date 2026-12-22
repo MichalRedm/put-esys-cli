@@ -49,6 +49,7 @@ flowchart TD
 - `__init__.py`: Primary Typer app instance, sets up sub-commands and top-level commands (`login`, `save`, `download`).
 - `course.py`: Commands for listing enrolled courses, searching (`--all`), browsing categories, global search (`find`), self-enrolling (`enrol`), viewing course hierarchy, downloading resources (`download`), and exporting notes (`export-notes`).
 - `assignment.py`: Commands for inspecting assignments, uploading files, modifying submissions, and final submission.
+- `calendar.py`: Commands for listing upcoming eKursy deadlines (`upcoming`) and viewing event details (`show`).
 - `quiz.py`: Commands for inspecting quizzes, dumping attempts to Markdown templates, syncing edited answers, and submitting.
 - `mail.py`: Commands for mailbox listing, search, reading emails, downloading attachments, and sending.
 - `files.py`: Commands for private files management (`list`, `upload`, `download`, `mkdir`, `rename`, `move`, `delete`).
@@ -66,7 +67,8 @@ flowchart TD
 - `ekursy/enrolment.py`: Inspects enrolment prerequisites and submits self-enrolment forms.
 - `ekursy/downloader.py`: Downloads course activities into categorized subfolders (lecture, lab, project, classes).
 - `ekursy/notes.py`: Exports course sections, summaries, labels, and activities as Markdown.
-- `ekursy/assignments.py`: Scrapes assignment details and coordinates submission states.
+- `ekursy/assignments.py`: Scrapes assignment details (including parent course ID/name from breadcrumbs) and coordinates submission states.
+- `ekursy/calendar.py`: Queries Moodle's AJAX calendar timeline service (`core_calendar_get_action_events_by_timesort` and `core_calendar_get_calendar_event_by_id`).
 - `ekursy/quizzes.py`: Manages quiz attempts, questions, question types, and submissions.
 - `ekursy/quiz_sync.py`: Formats attempt dumps to Markdown templates and parses offline modifications for syncing.
 - `ekursy/draft_files.py`: `MoodleDraftFileManager` providing unified upload, delete, rename, and listing operations on Moodle draft areas.
@@ -80,6 +82,7 @@ flowchart TD
 - `course.py`: `Course`, `CourseCategory`, `DiscoveredCourse`, `CategoryBrowseResult`, `EnrolmentInfo`, `EnrolmentStatus`, `Section`, `Activity` models.
 
 - `assignment.py`: `Assignment`, `AssignmentSubmission`, `SubmissionFile` models.
+- `calendar.py`: `CalendarEvent` model.
 - `quiz.py`: `QuizInfo`, `QuizAttempt`, `QuizQuestion`, `QuestionOption` models.
 - `mail.py`: `MailMessage`, `MailFolder`, `MailAttachment` models.
 - `files.py`: `PrivateFileItem`, `PrivateFilesList` models.
