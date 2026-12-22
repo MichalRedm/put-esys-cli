@@ -3,6 +3,8 @@ from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from .config import load_credentials, load_session, save_session
 
@@ -20,9 +22,26 @@ class AuthError(Exception):
     pass
 
 
-def authenticate(username, password) -> bool:
+def create_http_session(user_agent: str = USER_AGENT) -> requests.Session:
+    """Create a requests.Session configured with retry adapters for HTTP/HTTPS."""
     session = requests.Session()
-    session.headers.update({"User-Agent": USER_AGENT})
+    retry = Retry(
+        total=5,
+        connect=5,
+        read=5,
+        backoff_factor=1.0,
+        allowed_methods=None,
+    )
+    adapter = HTTPAdapter(max_retries=retry)
+    session.mount("http://", adapter)
+    session.mount("https://", adapter)
+    if user_agent:
+        session.headers.update({"User-Agent": user_agent})
+    return session
+
+
+def authenticate(username, password) -> bool:
+    session = create_http_session()
 
     # 1. elogin authorize
     resp = session.get(
@@ -97,8 +116,7 @@ def get_authenticated_session() -> Optional[requests.Session]:
     cookies = load_session()
     if not cookies:
         return None
-    session = requests.Session()
-    session.headers.update({"User-Agent": USER_AGENT})
+    session = create_http_session()
     session.cookies.update(cookies)
 
     def check_session_hook(response, *args, **kwargs):

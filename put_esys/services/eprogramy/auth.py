@@ -5,7 +5,11 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from put_esys.services.auth import USER_AGENT, AuthError, SessionExpiredError
+from put_esys.services.auth import (
+    AuthError,
+    SessionExpiredError,
+    create_http_session,
+)
 from put_esys.services.config import (
     _write_secure_json,
     ensure_app_dir,
@@ -41,8 +45,7 @@ def delete_eprogramy_session() -> None:
 
 def authenticate_eprogramy(username: str, password: str) -> bool:
     """Authenticate against PUT eProgramy via PUT eLogin SSO."""
-    session = requests.Session()
-    session.headers.update({"User-Agent": USER_AGENT})
+    session = create_http_session()
 
     resp = session.get(EPROGRAMY_AUTH_URL, timeout=30)
     soup = BeautifulSoup(resp.text, "html.parser")
@@ -107,8 +110,7 @@ def get_authenticated_eprogramy_session() -> Optional[requests.Session]:
     if not cookies:
         return None
 
-    session = requests.Session()
-    session.headers.update({"User-Agent": USER_AGENT})
+    session = create_http_session()
     session.cookies.update(cookies)
 
     def check_session_hook(response, *args, **kwargs):

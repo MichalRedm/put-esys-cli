@@ -4,12 +4,11 @@ import re
 import sys
 from typing import Optional
 
-import requests
 import typer
 from rich.console import Console
 
 from put_esys.cli.helpers import catch_errors, check_authenticated
-from put_esys.services.auth import authenticate
+from put_esys.services.auth import authenticate, create_http_session
 from put_esys.services.config import load_credentials
 from put_esys.services.ekursy import EKursyClient
 
@@ -95,12 +94,7 @@ def save(
     if not session:
         msg = "[yellow]Warning: Not authenticated. Attempting to fetch without session.[/yellow]"
         console.print(msg)
-        session = requests.Session()
-        ua = (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-        )
-        session.headers.update({"User-Agent": ua})
+        session = create_http_session()
 
     try:
         resp = session.get(url, stream=True)

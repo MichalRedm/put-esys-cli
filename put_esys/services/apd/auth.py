@@ -3,7 +3,11 @@ from typing import Dict, Optional
 import requests
 from bs4 import BeautifulSoup
 
-from put_esys.services.auth import USER_AGENT, AuthError, SessionExpiredError
+from put_esys.services.auth import (
+    AuthError,
+    SessionExpiredError,
+    create_http_session,
+)
 from put_esys.services.config import (
     _write_secure_json,
     ensure_app_dir,
@@ -41,8 +45,7 @@ def authenticate_apd(username: str, password: str) -> bool:
     """
     Authenticate against USOS APD via PUT eLogin CAS/SSO.
     """
-    session = requests.Session()
-    session.headers.update({"User-Agent": USER_AGENT})
+    session = create_http_session()
 
     # 1. Initiate login flow via APD CAS login endpoint
     resp = session.get(APD_LOGIN_URL, timeout=30)
@@ -116,8 +119,7 @@ def get_authenticated_apd_session() -> Optional[requests.Session]:
     if not cookies:
         return None
 
-    session = requests.Session()
-    session.headers.update({"User-Agent": USER_AGENT})
+    session = create_http_session()
     session.cookies.update(cookies)
 
     def check_session_hook(response, *args, **kwargs):
