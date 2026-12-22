@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from pydantic import BaseModel
 
@@ -19,3 +19,5 @@ class AssignmentInfo(BaseModel):
     title: str
     intro: str
     tables: List[List[AssignmentRow]]
+    course_id: Optional[str] = None
+    course_name: Optional[str] = None
