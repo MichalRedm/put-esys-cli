@@ -15,6 +15,7 @@ from put_esys.services.ekursy import AssignmentService, EKursyClient
 
 assignment_app = typer.Typer(help="Manage assignments")
 console = Console()
+err_console = Console(stderr=True)
 
 
 def _extract_id(id_or_url: str) -> str:
@@ -31,7 +32,7 @@ def assignment_show(
     """Show content and status of a specific assignment."""
     assign_id = _extract_id(id_or_url)
     if not json_format and not output:
-        console.print(f"Fetching assignment [bold]{assign_id}[/bold]...", err=True)
+        err_console.print(f"Fetching assignment [bold]{assign_id}[/bold]...")
 
     client = EKursyClient()
     check_authenticated(client)
@@ -39,7 +40,7 @@ def assignment_show(
     service = AssignmentService(client.session)
     info, error = service.get_assignment_info(assign_id)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(code=1)
 
     handle_output(info, output, json_format, display_assignment)
@@ -65,7 +66,7 @@ def assignment_upload(
             service.save_assignment_submission(assign_id, file_path=file_path, new_name=name)
             console.print("[bold green]Successfully saved assignment submission.[/bold green]")
         except Exception as e:
-            console.print(f"[red]Failed to upload file: {e}[/red]", err=True)
+            err_console.print(f"[red]Failed to upload file: {e}[/red]")
             raise typer.Exit(code=1)
 
 
@@ -89,12 +90,12 @@ def assignment_edit(
     check_authenticated(client)
 
     if text is None and file is None and attach is None and remove is None and rename is None:
-        console.print("[red]Error: You must provide at least one option to edit.[/red]", err=True)
+        err_console.print("[red]Error: You must provide at least one option to edit.[/red]")
         raise typer.Exit(1)
 
     if rename is not None and new_name is None:
         msg = "[red]Error: You must provide --new-name when renaming a file.[/red]"
-        console.print(msg, err=True)
+        err_console.print(msg)
         raise typer.Exit(1)
 
     with console.status(f"[bold green]Editing submission for Assignment {assign_id}..."):
@@ -114,7 +115,7 @@ def assignment_edit(
                 f"submission.[/bold green]"
             )
         except Exception as e:
-            console.print(f"[red]Failed to edit assignment: {e}[/red]", err=True)
+            err_console.print(f"[red]Failed to edit assignment: {e}[/red]")
             raise typer.Exit(code=1)
 
 
@@ -155,7 +156,7 @@ def assignment_delete(
                 f"submission.[/bold green]"
             )
         except Exception as e:
-            console.print(f"[red]Failed to delete assignment submission: {e}[/red]", err=True)
+            err_console.print(f"[red]Failed to delete assignment submission: {e}[/red]")
             raise typer.Exit(1)
 
 
@@ -199,8 +200,8 @@ def assignment_submit(
                 if error:
                     console.print(f"[yellow]{error}[/yellow]")
             else:
-                console.print(f"[red]Failed to submit assignment: {error}[/red]", err=True)
+                err_console.print(f"[red]Failed to submit assignment: {error}[/red]")
                 raise typer.Exit(1)
         except Exception as e:
-            console.print(f"[red]Error submitting assignment: {e}[/red]", err=True)
+            err_console.print(f"[red]Error submitting assignment: {e}[/red]")
             raise typer.Exit(1)

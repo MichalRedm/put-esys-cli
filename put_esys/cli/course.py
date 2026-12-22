@@ -24,6 +24,7 @@ from put_esys.services.ekursy import CourseService, EKursyClient
 
 course_app = typer.Typer(help="Manage courses and content")
 console = Console()
+err_console = Console(stderr=True)
 
 
 
@@ -35,7 +36,7 @@ def course_list(
 ):
     """List enrolled courses from eKursy."""
     if not json_format and not output:
-        console.print("Fetching courses from eKursy...", err=True)
+        err_console.print("Fetching courses from eKursy...")
 
     client = EKursyClient()
     check_authenticated(client)
@@ -43,7 +44,7 @@ def course_list(
     service = CourseService(client.session)
     courses, error = service.get_courses()
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(code=1)
 
     if not courses:
@@ -72,39 +73,37 @@ def course_show(
     if not is_numeric_or_url(id_or_url):
         resolved_id, matches, error = service.resolve_course_id_by_name(id_or_url)
         if error:
-            console.print(f"[red]Error resolving course name: {error}[/red]", err=True)
+            err_console.print(f"[red]Error resolving course name: {error}[/red]")
             raise typer.Exit(code=1)
         if not matches:
-            console.print(f"[red]Error: No courses matched '{id_or_url}'[/red]", err=True)
+            err_console.print(f"[red]Error: No courses matched '{id_or_url}'[/red]")
             raise typer.Exit(code=1)
         if len(matches) > 1:
-            console.print(
-                f"[yellow]Multiple courses matched '{id_or_url}':[/yellow]", err=True
-            )
+            err_console.print(
+                f"[yellow]Multiple courses matched '{id_or_url}':[/yellow]")
             for m in matches:
-                console.print(f" - ID: {m.id} | {m.title}", err=True)
+                err_console.print(f" - ID: {m.id} | {m.title}")
             raise typer.Exit(code=1)
 
         course_id = resolved_id
         if not json_format and not output:
-            console.print(
+            err_console.print(
                 f"Auto-resolved '{id_or_url}' to course ID {course_id} ({matches[0].title})",
-                err=True,
             )
     elif id_or_url.startswith("http"):
         match = re.search(r"id=(\d+)", id_or_url)
         if match:
             course_id = match.group(1)
         else:
-            console.print("[red]Could not parse course ID from URL.[/red]", err=True)
+            err_console.print("[red]Could not parse course ID from URL.[/red]")
             raise typer.Exit(code=1)
 
     if not json_format and not output:
-        console.print(f"Fetching content for course [bold]{course_id}[/bold]...", err=True)
+        err_console.print(f"Fetching content for course [bold]{course_id}[/bold]...")
 
     content, error = service.get_course_content(course_id)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(code=1)
 
     handle_output(content, output, json_format, display_course_content)
@@ -128,10 +127,10 @@ def course_search(
 
     if all_courses:
         if not json_format and not output:
-            console.print(f"Searching global eKursy catalog for '{query}'...", err=True)
+            err_console.print(f"Searching global eKursy catalog for '{query}'...")
         courses, error = service.search_all_courses(query)
         if error:
-            console.print(f"[red]Error: {error}[/red]", err=True)
+            err_console.print(f"[red]Error: {error}[/red]")
             raise typer.Exit(code=1)
 
         if not courses:
@@ -145,7 +144,7 @@ def course_search(
 
     _, matches, error = service.resolve_course_id_by_name(query)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(code=1)
 
     if not matches:
@@ -166,7 +165,7 @@ def course_find(
 ):
     """Search global eKursy course catalog across all categories."""
     if not json_format and not output:
-        console.print(f"Searching global eKursy catalog for '{query}'...", err=True)
+        err_console.print(f"Searching global eKursy catalog for '{query}'...")
 
     client = EKursyClient()
     check_authenticated(client)
@@ -174,7 +173,7 @@ def course_find(
     service = CourseService(client.session)
     courses, error = service.search_all_courses(query)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(code=1)
 
     if not courses:
@@ -198,7 +197,7 @@ def course_categories(
     """Browse course categories and discover courses inside a category."""
     if not json_format and not output:
         target = f"category {category_id}" if category_id else "top-level categories"
-        console.print(f"Fetching {target} from eKursy...", err=True)
+        err_console.print(f"Fetching {target} from eKursy...")
 
     client = EKursyClient()
     check_authenticated(client)
@@ -206,7 +205,7 @@ def course_categories(
     service = CourseService(client.session)
     result, error = service.get_categories(category_id)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(code=1)
 
     handle_output(result, output, json_format, display_categories)
@@ -231,39 +230,37 @@ def course_enrol(
     if not is_numeric_or_url(id_or_name):
         resolved_id, matches, error = service.resolve_course_id_from_all_courses(id_or_name)
         if error:
-            console.print(f"[red]Error resolving course name: {error}[/red]", err=True)
+            err_console.print(f"[red]Error resolving course name: {error}[/red]")
             raise typer.Exit(code=1)
         if not matches:
-            console.print(f"[red]Error: No courses matched '{id_or_name}'[/red]", err=True)
+            err_console.print(f"[red]Error: No courses matched '{id_or_name}'[/red]")
             raise typer.Exit(code=1)
         if len(matches) > 1 and not resolved_id:
-            console.print(
-                f"[yellow]Multiple courses matched '{id_or_name}':[/yellow]", err=True
-            )
+            err_console.print(
+                f"[yellow]Multiple courses matched '{id_or_name}':[/yellow]")
             for m in matches[:10]:
-                console.print(f" - ID: {m.id} | {m.title}", err=True)
+                err_console.print(f" - ID: {m.id} | {m.title}")
             raise typer.Exit(code=1)
 
         course_id = resolved_id
         if not json_format and not output:
-            console.print(
+            err_console.print(
                 f"Auto-resolved '{id_or_name}' to course ID {course_id} ({matches[0].title})",
-                err=True,
             )
     elif id_or_name.startswith("http"):
         match = re.search(r"id=(\d+)", id_or_name)
         if match:
             course_id = match.group(1)
         else:
-            console.print("[red]Could not parse course ID from URL.[/red]", err=True)
+            err_console.print("[red]Could not parse course ID from URL.[/red]")
             raise typer.Exit(code=1)
 
     if not json_format and not output:
-        console.print(f"Checking enrolment status for course {course_id}...", err=True)
+        err_console.print(f"Checking enrolment status for course {course_id}...")
 
     info, error = service.get_enrolment_info(course_id)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(code=1)
 
     if info.status == EnrolmentStatus.ALREADY_ENROLLED:
@@ -312,7 +309,7 @@ def course_enrol(
         )
 
     if not json_format and not output:
-        console.print(f"Submitting self-enrolment for course {course_id}...", err=True)
+        err_console.print(f"Submitting self-enrolment for course {course_id}...")
 
     success, message = service.enrol_course(course_id, enrolment_key)
     payload = {"course_id": course_id, "success": success, "message": message}
@@ -354,40 +351,37 @@ def course_download(
     if not is_numeric_or_url(id_or_name):
         resolved_id, matches, error = service.resolve_course_id_by_name(id_or_name)
         if error:
-            console.print(f"[red]Error resolving course name: {error}[/red]", err=True)
+            err_console.print(f"[red]Error resolving course name: {error}[/red]")
             raise typer.Exit(code=1)
         if not matches:
-            console.print(f"[red]Error: No courses matched '{id_or_name}'[/red]", err=True)
+            err_console.print(f"[red]Error: No courses matched '{id_or_name}'[/red]")
             raise typer.Exit(code=1)
         if len(matches) > 1:
-            console.print(
-                f"[yellow]Multiple courses matched '{id_or_name}':[/yellow]", err=True
-            )
+            err_console.print(
+                f"[yellow]Multiple courses matched '{id_or_name}':[/yellow]")
             for m in matches[:10]:
-                console.print(f" - ID: {m.id} | {m.title}", err=True)
+                err_console.print(f" - ID: {m.id} | {m.title}")
             raise typer.Exit(code=1)
 
         course_id = resolved_id
         course_title_hint = matches[0].title
         if not json_format and not output:
-            console.print(
+            err_console.print(
                 f"Auto-resolved '{id_or_name}' to course ID {course_id} ({matches[0].title})",
-                err=True,
             )
     elif id_or_name.startswith("http"):
         match = re.search(r"id=(\d+)", id_or_name)
         if match:
             course_id = match.group(1)
         else:
-            console.print("[red]Could not parse course ID from URL.[/red]", err=True)
+            err_console.print("[red]Could not parse course ID from URL.[/red]")
             raise typer.Exit(code=1)
 
     target_dir = output_dir or f"./{course_title_hint}"
 
     if not json_format and not output:
-        console.print(
+        err_console.print(
             f"Downloading resources for course {course_id} into '{target_dir}'...",
-            err=True,
         )
 
     downloaded, error = service.download_course_resources(
@@ -397,7 +391,7 @@ def course_download(
         flat=flat,
     )
     if error:
-        console.print(f"[red]Error downloading resources: {error}[/red]", err=True)
+        err_console.print(f"[red]Error downloading resources: {error}[/red]")
         raise typer.Exit(code=1)
 
     handle_output(
@@ -427,36 +421,34 @@ def course_export_notes(
     if not is_numeric_or_url(id_or_name):
         resolved_id, matches, error = service.resolve_course_id_by_name(id_or_name)
         if error:
-            console.print(f"[red]Error resolving course name: {error}[/red]", err=True)
+            err_console.print(f"[red]Error resolving course name: {error}[/red]")
             raise typer.Exit(code=1)
         if not matches:
-            console.print(f"[red]Error: No courses matched '{id_or_name}'[/red]", err=True)
+            err_console.print(f"[red]Error: No courses matched '{id_or_name}'[/red]")
             raise typer.Exit(code=1)
         if len(matches) > 1:
-            console.print(
-                f"[yellow]Multiple courses matched '{id_or_name}':[/yellow]", err=True
-            )
+            err_console.print(
+                f"[yellow]Multiple courses matched '{id_or_name}':[/yellow]")
             for m in matches[:10]:
-                console.print(f" - ID: {m.id} | {m.title}", err=True)
+                err_console.print(f" - ID: {m.id} | {m.title}")
             raise typer.Exit(code=1)
 
         course_id = resolved_id
         if not json_format and not output:
-            console.print(
+            err_console.print(
                 f"Auto-resolved '{id_or_name}' to course ID {course_id} ({matches[0].title})",
-                err=True,
             )
     elif id_or_name.startswith("http"):
         match = re.search(r"id=(\d+)", id_or_name)
         if match:
             course_id = match.group(1)
         else:
-            console.print("[red]Could not parse course ID from URL.[/red]", err=True)
+            err_console.print("[red]Could not parse course ID from URL.[/red]")
             raise typer.Exit(code=1)
 
     markdown_text, error = service.export_course_notes(course_id)
     if error:
-        console.print(f"[red]Error exporting course notes: {error}[/red]", err=True)
+        err_console.print(f"[red]Error exporting course notes: {error}[/red]")
         raise typer.Exit(code=1)
 
     if json_format:

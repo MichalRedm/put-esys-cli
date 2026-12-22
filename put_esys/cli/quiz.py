@@ -22,6 +22,7 @@ from put_esys.services.ekursy import CourseService, EKursyClient, QuizService
 
 quiz_app = typer.Typer(help="Manage quizzes and attempts")
 console = Console()
+err_console = Console(stderr=True)
 
 
 def _extract_id(id_or_url: str) -> str:
@@ -38,7 +39,7 @@ def quiz_info(
     """Show status and attempts for a specific quiz."""
     quiz_id = _extract_id(id_or_url)
     if not json_format and not output:
-        console.print(f"Fetching info for quiz [bold]{quiz_id}[/bold]...", err=True)
+        err_console.print(f"Fetching info for quiz [bold]{quiz_id}[/bold]...")
 
     client = EKursyClient()
     check_authenticated(client)
@@ -46,7 +47,7 @@ def quiz_info(
     service = QuizService(client.session)
     info, error = service.get_quiz_info(quiz_id)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(code=1)
 
     handle_output(info, output, json_format, display_quiz_info, quiz_id)
@@ -63,12 +64,11 @@ def quiz_attempt(
     """View a particular quiz attempt (questions and answers)."""
     if not json_format and not output:
         if attempt_id:
-            console.print(
+            err_console.print(
                 f"Fetching attempt [bold]{attempt_id}[/bold] for quiz [bold]{quiz_id}[/bold]...",
-                err=True,
             )
         else:
-            console.print(f"Fetching current attempt for quiz [bold]{quiz_id}[/bold]...", err=True)
+            err_console.print(f"Fetching current attempt for quiz [bold]{quiz_id}[/bold]...")
 
     client = EKursyClient()
     check_authenticated(client)
@@ -76,13 +76,12 @@ def quiz_attempt(
     service = QuizService(client.session)
     info, error = service.get_quiz_attempt(str(quiz_id), str(attempt_id) if attempt_id else None)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         if not json_format and not output:
-            console.print(
+            err_console.print(
                 f"[yellow]Try running [bold]put-esys quiz start {quiz_id}[/bold] "
                 "to start a new attempt, "
                 f"or [bold]put-esys quiz info {quiz_id}[/bold] to see details.[/yellow]",
-                err=True,
             )
         raise typer.Exit(code=1)
 
@@ -118,23 +117,21 @@ def quiz_edit(
             text = f.read()
 
     if text is None and attach is None and remove is None and rename is None:
-        console.print(
+        err_console.print(
             "[red]Error: You must provide --text/--file, --attach, --remove, or --rename.[/red]",
-            err=True,
         )
         raise typer.Exit(1)
 
     if rename is not None and new_name is None:
-        console.print(
+        err_console.print(
             "[red]Error: You must provide --new-name when renaming a file via --rename.[/red]",
-            err=True,
         )
         raise typer.Exit(1)
 
     service = QuizService(client.session)
     info, error = service.get_quiz_attempt(str(quiz_id), None)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(1)
 
     attempt_id = str(info.attempt_id)
@@ -152,7 +149,7 @@ def quiz_edit(
                 rename_attachment=rename,
             )
         except Exception as e:
-            console.print(f"[red]Error saving answer: {e}[/red]", err=True)
+            err_console.print(f"[red]Error saving answer: {e}[/red]")
             raise typer.Exit(1)
 
     if success:
@@ -165,7 +162,7 @@ def quiz_edit(
             "You can continue editing or finish in the browser.[/yellow]"
         )
     else:
-        console.print("[red]Failed to save answer.[/red]", err=True)
+        err_console.print("[red]Failed to save answer.[/red]")
 
 
 @quiz_app.command("start")
@@ -187,7 +184,7 @@ def quiz_start(
         attempt_id, error = service.start_quiz_attempt(str(quiz_id))
 
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(code=1)
 
     result_data = {
@@ -217,7 +214,7 @@ def quiz_download(
     service = QuizService(client.session)
     info, error = service.get_quiz_attempt(str(quiz_id), None)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(1)
 
     target_q = None
@@ -227,7 +224,7 @@ def quiz_download(
             break
 
     if not target_q:
-        console.print(f"[red]Error: Question {q_no} not found in attempt.[/red]", err=True)
+        err_console.print(f"[red]Error: Question {q_no} not found in attempt.[/red]")
         raise typer.Exit(1)
 
     target_att = None
@@ -238,11 +235,11 @@ def quiz_download(
 
     if not target_att:
         msg = f"[red]Error: Attachment '{filename}' not found on Question {q_no}.[/red]"
-        console.print(msg, err=True)
+        err_console.print(msg)
         if target_q.attachments:
-            console.print("Available files:", err=True)
+            err_console.print("Available files:")
             for att in target_q.attachments:
-                console.print(f" - {att.name}", err=True)
+                err_console.print(f" - {att.name}")
         raise typer.Exit(1)
 
     if not output:
@@ -257,7 +254,7 @@ def quiz_download(
 
         console.print(f"[green]Successfully downloaded to [bold]{output}[/bold][/green]")
     except Exception as e:
-        console.print(f"[red]Error downloading file: {e}[/red]", err=True)
+        err_console.print(f"[red]Error downloading file: {e}[/red]")
         raise typer.Exit(1)
 
 
@@ -283,7 +280,7 @@ def quiz_submit(
             info, error = service.get_quiz_info(str(quiz_id))
 
         if error:
-            console.print(f"[red]Error: {error}[/red]", err=True)
+            err_console.print(f"[red]Error: {error}[/red]")
             raise typer.Exit(1)
 
         in_progress = [a for a in info.attempts if a.status in ["In progress", "W toku"]]
@@ -291,7 +288,7 @@ def quiz_submit(
             attempt_id = int(in_progress[0].id)
         else:
             msg = "[red]No active (in progress) attempt found for this quiz.[/red]"
-            console.print(msg, err=True)
+            err_console.print(msg)
             raise typer.Exit(1)
 
     if not yes:
@@ -319,7 +316,7 @@ def quiz_submit(
         if error:
             console.print(f"[yellow]{error}[/yellow]")
     else:
-        console.print(f"[red]Failed to submit quiz: {error}[/red]", err=True)
+        err_console.print(f"[red]Failed to submit quiz: {error}[/red]")
         raise typer.Exit(1)
 
 
@@ -341,39 +338,37 @@ def quiz_search(
     if not is_numeric_or_url(course):
         resolved_id, matches, error = course_service.resolve_course_id_by_name(course)
         if error:
-            console.print(f"[red]Error resolving course name: {error}[/red]", err=True)
+            err_console.print(f"[red]Error resolving course name: {error}[/red]")
             raise typer.Exit(code=1)
         if not matches:
-            console.print(f"[red]Error: No courses matched '{course}'[/red]", err=True)
+            err_console.print(f"[red]Error: No courses matched '{course}'[/red]")
             raise typer.Exit(code=1)
         if len(matches) > 1:
-            console.print(
-                f"[yellow]Multiple courses matched '{course}':[/yellow]", err=True
-            )
+            err_console.print(
+                f"[yellow]Multiple courses matched '{course}':[/yellow]")
             for m in matches:
-                console.print(f" - ID: {m.id} | {m.title}", err=True)
+                err_console.print(f" - ID: {m.id} | {m.title}")
             raise typer.Exit(code=1)
 
         course_id = resolved_id
         if not json_format and not output:
-            console.print(
+            err_console.print(
                 f"Auto-resolved course '{course}' to ID {course_id} ({matches[0].title})",
-                err=True,
             )
     elif course.startswith("http"):
         match = re.search(r"id=(\d+)", course)
         if match:
             course_id = match.group(1)
         else:
-            console.print("[red]Could not parse course ID from URL.[/red]", err=True)
+            err_console.print("[red]Could not parse course ID from URL.[/red]")
             raise typer.Exit(code=1)
 
     if not json_format and not output:
-        console.print(f"Fetching quizzes in course [bold]{course_id}[/bold]...", err=True)
+        err_console.print(f"Fetching quizzes in course [bold]{course_id}[/bold]...")
 
     content, error = course_service.get_course_content(course_id)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(code=1)
 
     matched_quizzes = []
@@ -421,7 +416,7 @@ def quiz_dump(
     service = QuizService(client.session)
     info, error = service.get_quiz_attempt(str(quiz_id), str(attempt_id) if attempt_id else None)
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(code=1)
 
     from put_esys.services.ekursy.quiz_sync import QuizSyncService
@@ -454,7 +449,7 @@ def quiz_sync(
     import os
 
     if not os.path.exists(file):
-        console.print(f"[red]Error: File not found at '{file}'[/red]", err=True)
+        err_console.print(f"[red]Error: File not found at '{file}'[/red]")
         raise typer.Exit(code=1)
 
     with open(file, "r", encoding="utf-8") as f:
@@ -466,9 +461,8 @@ def quiz_sync(
     attempt_id, local_answers = QuizSyncService.parse_markdown_dump(content)
 
     if not local_answers:
-        console.print(
-            "[yellow]No questions parsed from the file. Check the format.[/yellow]", err=True
-        )
+        err_console.print(
+            "[yellow]No questions parsed from the file. Check the format.[/yellow]")
         return
 
     client = EKursyClient()
@@ -480,14 +474,14 @@ def quiz_sync(
         with console.status("[bold green]Checking quiz attempts..."):
             info, error = service.get_quiz_info(str(quiz_id))
         if error:
-            console.print(f"[red]Error: {error}[/red]", err=True)
+            err_console.print(f"[red]Error: {error}[/red]")
             raise typer.Exit(1)
         in_progress = [a for a in info.attempts if a.status in ["In progress", "W toku"]]
         if in_progress and in_progress[0].id:
             attempt_id = in_progress[0].id
         else:
-            console.print(
-                "[red]No active (in progress) attempt found for this quiz.[/red]", err=True
+            err_console.print(
+                "[red]No active (in progress) attempt found for this quiz.[/red]"
             )
             raise typer.Exit(1)
 
@@ -495,7 +489,7 @@ def quiz_sync(
     with console.status("[bold green]Fetching current attempt details..."):
         attempt_details, error = service.get_quiz_attempt(str(quiz_id), str(attempt_id))
     if error:
-        console.print(f"[red]Error: {error}[/red]", err=True)
+        err_console.print(f"[red]Error: {error}[/red]")
         raise typer.Exit(1)
 
     # Sync modified answers
@@ -522,7 +516,7 @@ def quiz_sync(
                     console.print(f"[green]Successfully saved Question {q_no} answer.[/green]")
                     synced_count += 1
                 else:
-                    console.print(f"[red]Failed to save Question {q_no} answer.[/red]", err=True)
+                    err_console.print(f"[red]Failed to save Question {q_no} answer.[/red]")
 
     if synced_count == 0:
         console.print("[yellow]All answers match the server. No changes synced.[/yellow]")
