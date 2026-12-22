@@ -15,6 +15,23 @@ class AssignmentService:
     def __init__(self, session: requests.Session):
         self.session = session
 
+    @staticmethod
+    def _extract_course_from_soup(soup: BeautifulSoup) -> Tuple[Optional[str], Optional[str]]:
+        """Extract parent course ID and name from Moodle breadcrumb/header links."""
+        containers = soup.select(
+            '#page-navbar, nav[aria-label="Navigation bar"], .breadcrumb, #page-header'
+        )
+        for container in containers:
+            for link in container.find_all("a", href=True):
+                match = re.search(r"course/view\.php\?id=(\d+)", link["href"])
+                if match:
+                    course_id = match.group(1)
+                    title_attr = (link.get("title") or "").strip()
+                    text = link.get_text(strip=True)
+                    course_name = title_attr or text or None
+                    return course_id, course_name
+        return None, None
+
     def get_assignment_info(self, assign_id: str) -> Tuple[Optional[AssignmentInfo], Optional[str]]:
         """Show content and status of a specific assignment."""
         url = f"https://ekursy.put.poznan.pl/mod/assign/view.php?id={assign_id}"
@@ -95,7 +112,18 @@ class AssignmentService:
             if table_rows:
                 tables_data.append(table_rows)
 
-        return AssignmentInfo(id=assign_id, title=title, intro=intro, tables=tables_data), None
+        course_id, course_name = self._extract_course_from_soup(soup)
+        return (
+            AssignmentInfo(
+                id=assign_id,
+                title=title,
+                intro=intro,
+                tables=tables_data,
+                course_id=course_id,
+                course_name=course_name,
+            ),
+            None,
+        )
 
     def save_assignment_submission(
         self,

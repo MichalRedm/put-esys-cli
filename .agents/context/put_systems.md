@@ -49,6 +49,7 @@ eKursy (`https://ekursy.put.poznan.pl/`) is the university's Moodle-based Learni
 | **Assignment Edit** | `https://ekursy.put.poznan.pl/mod/assign/view.php?id=<id>&action=editsubmission` | File upload form and text area |
 | **Quiz View** | `https://ekursy.put.poznan.pl/mod/quiz/view.php?id=<id>` | Attempts, status, timing rules |
 | **Quiz Attempt** | `https://ekursy.put.poznan.pl/mod/quiz/attempt.php?attempt=<id>` | Questions, answer inputs, submission controls |
+| **Calendar AJAX Service** | `https://ekursy.put.poznan.pl/lib/ajax/service.php?sesskey=<key>&info=core_calendar_get_action_events_by_timesort` | Upcoming timeline deadlines with course metadata (JSON) |
 | **Resource Download** | `https://ekursy.put.poznan.pl/mod/resource/view.php?id=<id>` | Direct link or landing page to `pluginfile.php` |
 
 ### Course Self-Enrolment Protocol (`enrol/index.php`)

@@ -1,4 +1,5 @@
 from .assignments import AssignmentService
+from .calendar import CalendarService
 from .client import EKursyClient
 from .courses import CourseService
 from .discovery import CourseDiscoveryService
@@ -17,6 +18,7 @@ __all__ = [
     "CourseDownloaderService",
     "CourseNotesExporter",
     "AssignmentService",
+    "CalendarService",
     "QuizService",
     "PrivateFilesService",
     "MoodleDraftFileManager",
