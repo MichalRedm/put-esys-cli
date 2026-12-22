@@ -8,6 +8,7 @@ from rich.table import Table
 from rich.tree import Tree
 
 from put_esys.models.assignment import AssignmentInfo
+from put_esys.models.calendar import CalendarEvent
 from put_esys.models.course import (
     CategoryBrowseResult,
     Course,
@@ -152,6 +153,12 @@ def display_assignment(info: AssignmentInfo) -> None:
     """Renders the assignment details and submission tables."""
     console.print(f"\n[bold white on blue] {info.title} [/bold white on blue]")
 
+    if info.course_name or info.course_id:
+        course_label = info.course_name or "Unknown Course"
+        if info.course_id:
+            course_label = f"{course_label} (ID: {info.course_id})"
+        console.print(f"[bold cyan]Course:[/bold cyan] {course_label}")
+
     # Display description/intro if present
     if info.intro:
         intro_md = html_to_markdown(info.intro)
@@ -178,6 +185,61 @@ def display_assignment(info: AssignmentInfo) -> None:
                 table.add_row(row.key, val_text)
 
             console.print(table)
+
+
+def display_calendar_events(events: list[CalendarEvent]) -> None:
+    """Renders upcoming eKursy calendar deadlines as a Rich table."""
+    if not events:
+        console.print("[yellow]No upcoming deadlines found in the selected range.[/yellow]")
+        return
+
+    table = Table(title=f"Upcoming Deadlines ({len(events)})")
+    table.add_column("Due Date", style="cyan", no_wrap=True)
+    table.add_column("Title", style="magenta")
+    table.add_column("Course", style="green")
+    table.add_column("Type", style="yellow", no_wrap=True)
+    table.add_column("URL", style="blue", overflow="fold")
+
+    for ev in events:
+        if ev.course_name and ev.course_id:
+            course_str = f"{ev.course_name} ({ev.course_id})"
+        else:
+            course_str = ev.course_name or ev.course_id or "Unknown"
+        table.add_row(ev.due_date, ev.title, course_str, ev.event_type, ev.url or "")
+
+    console.print(table)
+
+
+def display_calendar_event_details(event: CalendarEvent) -> None:
+    """Renders details of a single eKursy calendar event."""
+    console.print(f"\n[bold white on blue] {event.title} [/bold white on blue]")
+
+    table = Table(title="Event Details", show_header=True)
+    table.add_column("Property", style="cyan", no_wrap=True)
+    table.add_column("Value", style="magenta", overflow="fold")
+
+    table.add_row("Event ID", event.id)
+    table.add_row("Due Date", event.due_date)
+    if event.course_name or event.course_id:
+        course_str = (
+            f"{event.course_name} (ID: {event.course_id})"
+            if event.course_name and event.course_id
+            else (event.course_name or event.course_id)
+        )
+    else:
+        course_str = "Unknown"
+    table.add_row("Course", course_str)
+    table.add_row("Type", event.event_type)
+    if event.module_name:
+        table.add_row("Module", event.module_name)
+    if event.url:
+        table.add_row("URL", event.url)
+    console.print(table)
+
+    if event.description:
+        desc_md = html_to_markdown(event.description)
+        if desc_md:
+            console.print(Panel(Markdown(desc_md), title="Description", border_style="blue"))
 
 
 def display_quiz_info(info: QuizInfo, quiz_id: str) -> None:
